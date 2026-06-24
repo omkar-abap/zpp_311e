@@ -33,7 +33,8 @@ function (JSONModel, Device) {
                     toSalesOrderItem: "",    // NEW: Added for To Sales Order Item
                     fromSloc: "",        // Adjust default as needed
                     toSloc: "",          // Adjust default as needed
-                    remark: ""
+                    remark: "",
+                    yieldQty: ""
                 },
 
                 // 2. Background Data (e.g., Loaded from your backend view)
