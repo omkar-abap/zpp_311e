@@ -29,12 +29,14 @@ function (JSONModel, Device) {
                     plant: "",
                     salesOrder: "",
                     salesOrderItem: "",
-                    toSalesOrder: "",        // NEW: Added for To Sales Order
-                    toSalesOrderItem: "",    // NEW: Added for To Sales Order Item
+                    // toSalesOrder: "",        // NEW: Added for To Sales Order
+                    // toSalesOrderItem: "",    // NEW: Added for To Sales Order Item
                     fromSloc: "",        // Adjust default as needed
                     toSloc: "",          // Adjust default as needed
                     remark: "",
-                    yieldQty: ""
+                    yieldQty: "",
+                    material: "",        // NEW: Added for Material
+                    materialDescription: "" // NEW: Added for Material Description
                 },
 
                 // 2. Background Data (e.g., Loaded from your backend view)

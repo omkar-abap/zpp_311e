@@ -55,6 +55,7 @@
                             <Input id="inputSalesOrderItem"
                                    value="{local>/selection/salesOrderItem}" showValueHelp="true"
                                    showSuggestion="true"
+                                   
                                    suggest=".onSalesOrderItemSuggest"
                                    suggestionItems="{ path: '/ZI_SALESITEM_VH', templateShareable: false }"
                                    valueHelpRequest=".onSalesOrderItemValueHelp"
@@ -65,7 +66,17 @@
                                 </suggestionItems>
                             </Input>
 
-                            <Label id="_IDGenLabelToSalesOrder" text="To Sales Order" required="true"/>
+                                   <Label id="_IDGenLabelMat" text="Material" />
+                            <Input id="inputMaterial" 
+                                   value="{local>/selection/material}" 
+                                   editable="false" />
+
+                            <Label id="_IDGenLabelMatDesc" text="Material Description" />
+                            <Input id="inputMaterialDesc" 
+                                   value="{local>/selection/materialDescription}" 
+                                   editable="false" />
+
+                            <!-- <Label id="_IDGenLabelToSalesOrder" text="To Sales Order" required="true"/>
                             <Input id="inputToSalesOrder"
                                 value="{local>/selection/toSalesOrder}" 
                                 showValueHelp="true"
@@ -91,7 +102,7 @@
                                 <suggestionItems>
                                     <core:ListItem id="_IDGenListItemToSOI" text="{SalesOrderItem}" key="{SalesOrderItem}" />
                                 </suggestionItems>
-                            </Input>
+                            </Input> -->
 
                             <Label id="_IDGenLabel3" text="From Storage Location" required="true"/>
                             <Input id="inputFromSloc" 
@@ -183,6 +194,11 @@
                         <OverflowToolbar id="_IDGenOverflowToolbar">
                             <Title id="_IDGenTitle" text="Scanned Items" level="H3" />
                             <ToolbarSpacer id="_IDGenToolbarSpacer" />
+                            <Button id="btnExport"
+                                text="Export"
+                                icon="sap-icon://excel-attachment"
+                                type="Success"
+                                press=".onExportExcel" />
                             <Button id="_IDGenButton1"
                                 text="Delete"
                                 icon="sap-icon://delete"
@@ -192,20 +208,32 @@
                     </headerToolbar>
 
                     <columns>
-                        <Column id="_IDGenColumn" width="10rem">
-                            <Text id="_IDGenText8" text="Batch" />
-                        </Column>
-
-                        <Column id="_IDGenColumnBatchTransfer" width="12rem">
-                            <Text id="_IDGenTextBatchTransfer" text="Batch Transfer" />
-                        </Column>
-
                         <Column id="_IDGenColumn5" width="12rem">
                             <Text id="_IDGenText9" text="Material" />
                         </Column>
 
                         <Column id="_IDGenColumn6" width="18rem">
                             <Text id="_IDGenText10" text="Description" />
+                        </Column>
+
+                        <Column id="_IDGenColumn" width="8rem">
+                            <Text id="_IDGenText8" text="Batch" />
+                        </Column>
+
+                        <Column id="_IDGenColumnFromSloc" width="8rem">
+                            <Text id="_IDGenTextFromSloc" text="From Sloc" />
+                        </Column>
+
+                        <Column id="_IDGenColumnToSloc" width="8rem">
+                            <Text id="_IDGenTextToSloc" text="To Sloc" />
+                        </Column>
+
+                        <Column id="_IDGenColumn13"  width="8rem">
+                            <Text id="_IDGenText22"  text="Sales Order" />
+                        </Column>
+
+                        <Column id="_IDGenColumn14"   width="6rem">
+                            <Text id="_IDGenText29"   text="Item" />
                         </Column>
 
                         <Column id="_IDGenColumn7" width="8rem" hAlign="End">
@@ -222,13 +250,17 @@
 
                    <items>
                         <ColumnListItem id="_IDGenColumnListItem3">
-                            <cells>
-                                <Text id="_IDGenText13" text="{local>batch}" />
-                                
-                                <Input id="_IDGenInputBatchTransfer" value="{local>batchTransfer}" placeholder="Enter Transfer Batch" />
-
+                            <cells>                           
                                 <Text id="_IDGenText14" text="{local>material}" />
                                 <Text id="_IDGenText15" text="{local>description}" />
+                                <Text id="_IDGenText13" text="{local>batch}" />
+                                
+                                <Text id="_IDGenText27" text="{local>/selection/fromSloc}" />
+                                <Text id="_IDGenText28" text="{local>/selection/toSloc}" />
+
+                                <Text id="_IDGenText30" text="{local>/selection/salesOrder}" />
+                                <Text id="_IDGenText31" text="{local>/selection/salesOrderItem}" />
+                                
                                 <Text id="_IDGenText16" text="{local>qty}" />
                                 <Text id="_IDGenText17" text="{local>uom}" />
                             </cells>
