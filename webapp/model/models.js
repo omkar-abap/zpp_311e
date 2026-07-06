@@ -27,10 +27,6 @@ function (JSONModel, Device) {
                 selection: {
                     postingDate: new Date(), // Automatically sets to today
                     plant: "",
-                    salesOrder: "",
-                    salesOrderItem: "",
-                    // toSalesOrder: "",        // NEW: Added for To Sales Order
-                    // toSalesOrderItem: "",    // NEW: Added for To Sales Order Item
                     fromSloc: "",        // Adjust default as needed
                     toSloc: "",          // Adjust default as needed
                     remark: "",

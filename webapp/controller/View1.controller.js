@@ -36,53 +36,14 @@ sap.ui.define([
 
 
             // Only fetch batches if all 4 required fields are filled
-            if (!sPlant || !sSalesOrder || !sSalesOrderItem || !sFromSloc) {
+            if (!sPlant || !sFromSloc) {
                 if (oLocalModel) {
                     oLocalModel.setProperty("/allBatches", []);
                 }
                 return; 
             }
 
-            this._fetchBatchesInBackground(sPlant, sSalesOrder, sSalesOrderItem, sFromSloc);
-        },
-
-        // ==========================================
-        // 1. SUGGEST LOGIC (Type-ahead)
-        // ==========================================
-        onSalesOrderSuggest: function (oEvent) {
-            var sTerm = oEvent.getParameter("suggestValue");
-            var sPlant = this.getView().byId("inputPlant").getValue();
-            var aFilters = [];
-
-            if (!sPlant) {
-                MessageToast.show("Please select a Plant first");
-                oEvent.getSource().getBinding("suggestionItems").filter([]);
-                return;
-            }
-
-            aFilters.push(new Filter("Plant", FilterOperator.EQ, sPlant));
-            if (sTerm) {
-                aFilters.push(new Filter("SalesOrder", FilterOperator.StartsWith, sTerm));
-            }
-            oEvent.getSource().getBinding("suggestionItems").filter(aFilters);
-        },
-
-        onSalesOrderItemSuggest: function (oEvent) {
-            var sTerm = oEvent.getParameter("suggestValue");
-            var sSalesOrder = this.getView().byId("inputSalesOrder").getValue();
-            var aFilters = [];
-
-            if (!sSalesOrder) {
-                MessageToast.show("Please select a Sales Order first");
-                oEvent.getSource().getBinding("suggestionItems").filter([]);
-                return;
-            }
-
-            aFilters.push(new Filter("SalesOrder", FilterOperator.EQ, sSalesOrder));
-            if (sTerm) {
-                aFilters.push(new Filter("SalesOrderItem", FilterOperator.StartsWith, sTerm));
-            }
-            oEvent.getSource().getBinding("suggestionItems").filter(aFilters);
+            this._fetchBatchesInBackground(sPlant, sFromSloc);
         },
 
         // ==========================================
@@ -137,287 +98,9 @@ sap.ui.define([
             oEvent.getSource().getBinding("items").filter(aFilters);
         },
 
-        // --- SALES ORDER ---
-        onSalesOrderValueHelp: function (oEvent) {
-            var oView = this.getView();
-            var sPlant = oView.byId("inputPlant").getValue();
 
-            if (!sPlant) {
-                MessageToast.show("Please select a Plant first");
-                return;
-            }
 
-            if (!this._oSalesOrderDialog) {
-                Fragment.load({
-                    id: oView.getId(),
-                    name: "zpp311e.view.SalesOrderVH",
-                    controller: this
-                }).then(function (oDialog) {
-                    this._oSalesOrderDialog = oDialog;
-                    oView.addDependent(this._oSalesOrderDialog);
-                    var oFilter = new Filter("Plant", FilterOperator.EQ, sPlant);
-                    this._oSalesOrderDialog.getBinding("items").filter([oFilter]);
-                    this._oSalesOrderDialog.open();
-                }.bind(this));
-            } else {
-                var oFilter = new Filter("Plant", FilterOperator.EQ, sPlant);
-                this._oSalesOrderDialog.getBinding("items").filter([oFilter]);
-                this._oSalesOrderDialog.open();
-            }
-        },
-
-        onSalesOrderVHSearch: function (oEvent) {
-            var sValue = oEvent.getParameter("value");
-            var sPlant = this.getView().byId("inputPlant").getValue();
-            var aFilters = [new Filter("Plant", FilterOperator.EQ, sPlant)];
-
-            if (sValue) {
-                aFilters.push(new Filter("SalesOrder", FilterOperator.Contains, sValue));
-            }
-            oEvent.getSource().getBinding("items").filter(aFilters);
-        },
-
-        onSalesOrderVHConfirm: function (oEvent) {
-            var oSelectedItem = oEvent.getParameter("selectedItem");
-            if (oSelectedItem) {
-                var sSalesOrder = oSelectedItem.getCells()[0].getText();
-                this.getView().byId("inputSalesOrder").setValue(sSalesOrder);
-                this.getView().byId("inputSalesOrderItem").setValue("");
-                
-                this.onSelectionChange();
-            }
-        },
-
-        // --- SALES ORDER ITEM ---
-        onSalesOrderItemValueHelp: function (oEvent) {
-            var oView = this.getView();
-            var sSalesOrder = oView.byId("inputSalesOrder").getValue();
-
-            if (!sSalesOrder) {
-                MessageToast.show("Please select a Sales Order first");
-                return;
-            }
-
-            if (!this._oItemDialog) {
-                Fragment.load({
-                    id: oView.getId(),
-                    name: "zpp311e.view.SalesOrderItemVH",
-                    controller: this
-                }).then(function (oDialog) {
-                    this._oItemDialog = oDialog;
-                    oView.addDependent(this._oItemDialog);
-                    var oFilter = new Filter("SalesOrder", FilterOperator.EQ, sSalesOrder);
-                    this._oItemDialog.getBinding("items").filter([oFilter]);
-                    this._oItemDialog.open();
-                }.bind(this));
-            } else {
-                var oFilter = new Filter("SalesOrder", FilterOperator.EQ, sSalesOrder);
-                this._oItemDialog.getBinding("items").filter([oFilter]);
-                this._oItemDialog.open();
-            }
-        },
-
-           onSalesOrderItemChange: function () {
-            var oView = this.getView();
-            var oLocalModel = oView.getModel("local");
-            var oODataModel = oView.getModel(); 
-            
-            // Read directly from the model instead of oEvent.getSource()
-            var sItemValue = oLocalModel.getProperty("/selection/salesOrderItem");
-            var sSalesOrder = oLocalModel.getProperty("/selection/salesOrder");
-
-            if (!sItemValue) {
-                oLocalModel.setProperty("/selection/material", "");
-                oLocalModel.setProperty("/selection/materialDescription", "");
-                return;
-            }
-
-            var sPaddedItem = sItemValue.trim().padStart(6, '0');
-            var sPaddedOrder = (sSalesOrder || "").trim().padStart(10, '0');
-            
-            if (!sPaddedOrder || sPaddedOrder === "0000000000") {
-                sap.m.MessageBox.error("Please enter a valid Sales Order before specifying an item.");
-                return;
-            }
-
-            var sContextPath = "/ZI_SALESITEM_VH(SalesOrder='" + sPaddedOrder + "',SalesOrderItem='" + sPaddedItem + "')";
-            
-            oView.setBusy(true);
-
-            var oContextBinding = oODataModel.bindContext(sContextPath);
-
-            oContextBinding.requestObject().then(function (oData) {
-                oView.setBusy(false);
-
-                if (oData) {
-                    // Make sure 'Material' and 'ProductDescription' perfectly match your CDS view fields!
-                    oLocalModel.setProperty("/selection/material", oData.Material);
-                    oLocalModel.setProperty("/selection/materialDescription", oData.ProductDescription);
-                }
-            }).catch(function (oError) {
-                oView.setBusy(false);
-                
-                oLocalModel.setProperty("/selection/material", "");
-                oLocalModel.setProperty("/selection/materialDescription", "");
-                
-                console.error("Direct fetch failed: ", oError);
-                sap.m.MessageToast.show("Invalid item specified for this Sales Order.");
-            });
-        },
-
-        onItemVHSearch: function (oEvent) {
-            var sValue = oEvent.getParameter("value");
-            var sSalesOrder = this.getView().byId("inputSalesOrder").getValue();
-            var aFilters = [new Filter("SalesOrder", FilterOperator.EQ, sSalesOrder)];
-
-            if (sValue) {
-                aFilters.push(new Filter("SalesOrderItem", FilterOperator.Contains, sValue));
-            }
-            oEvent.getSource().getBinding("items").filter(aFilters);
-        },
-
-        onItemVHConfirm: function (oEvent) {
-            var oSelectedItem = oEvent.getParameter("selectedItem");
-            if (oSelectedItem) {
-                var sSalesOrderItem = oSelectedItem.getCells()[0].getText();
-                this.getView().byId("inputSalesOrderItem").setValue(sSalesOrderItem);
-                
-                this.onSelectionChange();
-            }
-        },
-
-        // // --- TO SALES ORDER (NEW) ---
-        // onToSalesOrderValueHelp: function (oEvent) {
-        //     var oView = this.getView();
-        //     var sPlant = oView.byId("inputPlant").getValue();
-
-        //     if (!sPlant) {
-        //         MessageToast.show("Please select a Plant first");
-        //         return;
-        //     }
-
-        //     if (!this._oToSalesOrderDialog) {
-        //         Fragment.load({
-        //             id: oView.getId(),
-        //             name: "zpp311e.view.ToSalesOrderVH", // Ensure this fragment exists
-        //             controller: this
-        //         }).then(function (oDialog) {
-        //             this._oToSalesOrderDialog = oDialog;
-        //             oView.addDependent(this._oToSalesOrderDialog);
-        //             var oFilter = new Filter("Plant", FilterOperator.EQ, sPlant);
-        //             this._oToSalesOrderDialog.getBinding("items").filter([oFilter]);
-        //             this._oToSalesOrderDialog.open();
-        //         }.bind(this));
-        //     } else {
-        //         var oFilter = new Filter("Plant", FilterOperator.EQ, sPlant);
-        //         this._oToSalesOrderDialog.getBinding("items").filter([oFilter]);
-        //         this._oToSalesOrderDialog.open();
-        //     }
-        // },
-
-        // onToSalesOrderVHSearch: function (oEvent) {
-        //     var sValue = oEvent.getParameter("value");
-        //     var sPlant = this.getView().byId("inputPlant").getValue();
-        //     var aFilters = [new Filter("Plant", FilterOperator.EQ, sPlant)];
-
-        //     if (sValue) {
-        //         aFilters.push(new Filter("SalesOrder", FilterOperator.Contains, sValue));
-        //     }
-        //     oEvent.getSource().getBinding("items").filter(aFilters);
-        // },
-
-        // onToSalesOrderVHConfirm: function (oEvent) {
-        //     var oSelectedItem = oEvent.getParameter("selectedItem");
-        //     if (oSelectedItem) {
-        //         var sSalesOrder = oSelectedItem.getCells()[0].getText();
-        //         this.getView().byId("inputToSalesOrder").setValue(sSalesOrder);
-        //         this.getView().byId("inputToSalesOrderItem").setValue(""); // Clear item when header changes
-        //     }
-        // },
-
-        // onToSalesOrderSuggest: function (oEvent) {
-        //     var sTerm = oEvent.getParameter("suggestValue");
-        //     var sPlant = this.getView().byId("inputPlant").getValue();
-        //     var aFilters = [];
-
-        //     if (!sPlant) {
-        //         MessageToast.show("Please select a Plant first");
-        //         oEvent.getSource().getBinding("suggestionItems").filter([]);
-        //         return;
-        //     }
-
-        //     aFilters.push(new Filter("Plant", FilterOperator.EQ, sPlant));
-        //     if (sTerm) {
-        //         aFilters.push(new Filter("SalesOrder", FilterOperator.StartsWith, sTerm));
-        //     }
-        //     oEvent.getSource().getBinding("suggestionItems").filter(aFilters);
-        // },
-
-        // // --- TO SALES ORDER ITEM (NEW) ---
-        // onToSalesOrderItemValueHelp: function (oEvent) {
-        //     var oView = this.getView();
-        //     var sToSalesOrder = oView.byId("inputToSalesOrder").getValue();
-
-        //     if (!sToSalesOrder) {
-        //         MessageToast.show("Please select a 'To Sales Order' first");
-        //         return;
-        //     }
-
-        //     if (!this._oToItemDialog) {
-        //         Fragment.load({
-        //             id: oView.getId(),
-        //             name: "zpp311e.view.ToSalesOrderItemVH", // Ensure this fragment exists
-        //             controller: this
-        //         }).then(function (oDialog) {
-        //             this._oToItemDialog = oDialog;
-        //             oView.addDependent(this._oToItemDialog);
-        //             var oFilter = new Filter("SalesOrder", FilterOperator.EQ, sToSalesOrder);
-        //             this._oToItemDialog.getBinding("items").filter([oFilter]);
-        //             this._oToItemDialog.open();
-        //         }.bind(this));
-        //     } else {
-        //         var oFilter = new Filter("SalesOrder", FilterOperator.EQ, sToSalesOrder);
-        //         this._oToItemDialog.getBinding("items").filter([oFilter]);
-        //         this._oToItemDialog.open();
-        //     }
-        // },
-
-        // onToItemVHSearch: function (oEvent) {
-        //     var sValue = oEvent.getParameter("value");
-        //     var sToSalesOrder = this.getView().byId("inputToSalesOrder").getValue();
-        //     var aFilters = [new Filter("SalesOrder", FilterOperator.EQ, sToSalesOrder)];
-
-        //     if (sValue) {
-        //         aFilters.push(new Filter("SalesOrderItem", FilterOperator.Contains, sValue));
-        //     }
-        //     oEvent.getSource().getBinding("items").filter(aFilters);
-        // },
-
-        // onToItemVHConfirm: function (oEvent) {
-        //     var oSelectedItem = oEvent.getParameter("selectedItem");
-        //     if (oSelectedItem) {
-        //         var sSalesOrderItem = oSelectedItem.getCells()[0].getText();
-        //         this.getView().byId("inputToSalesOrderItem").setValue(sSalesOrderItem);
-        //     }
-        // },
-
-        // onToSalesOrderItemSuggest: function (oEvent) {
-        //     var sTerm = oEvent.getParameter("suggestValue");
-        //     var sToSalesOrder = this.getView().byId("inputToSalesOrder").getValue();
-        //     var aFilters = [];
-
-        //     if (!sToSalesOrder) {
-        //         MessageToast.show("Please select a 'To Sales Order' first");
-        //         oEvent.getSource().getBinding("suggestionItems").filter([]);
-        //         return;
-        //     }
-
-        //     aFilters.push(new Filter("SalesOrder", FilterOperator.EQ, sToSalesOrder));
-        //     if (sTerm) {
-        //         aFilters.push(new Filter("SalesOrderItem", FilterOperator.StartsWith, sTerm));
-        //     }
-        //     oEvent.getSource().getBinding("suggestionItems").filter(aFilters);
-        // },
+       
 
         // ==========================================
         // FROM STORAGE LOCATION LOGIC
@@ -573,22 +256,22 @@ sap.ui.define([
         // ==========================================
         // BACKGROUND CACHE LOGIC
         // ==========================================
-        _fetchBatchesInBackground: function (sPlant, sSalesOrder, sSalesOrderItem, sFromSloc) {
+        _fetchBatchesInBackground: function (sPlant, sFromSloc) {
             var oView = this.getView();
             var oModel = oView.getModel(); // Primary OData V4 Model
             
-            console.log("Attempting fetch...", sPlant, sSalesOrder, sSalesOrderItem, sFromSloc);
+            console.log("Attempting fetch...", sPlant, sFromSloc);
 
             // Added all four required filters mapped to the ZI_GET_BATCH entity
             var aFilters = [
                 new Filter("Plant", FilterOperator.EQ, sPlant),
-                new Filter("SDDocument", FilterOperator.EQ, sSalesOrder),
-                new Filter("SDDocumentItem", FilterOperator.EQ, sSalesOrderItem),
+                // new Filter("SDDocument", FilterOperator.EQ, sSalesOrder),
+                // new Filter("SDDocumentItem", FilterOperator.EQ, sSalesOrderItem),
                 new Filter("StorageLocation", FilterOperator.EQ, sFromSloc) // Ensure property name matches your CDS view
             ];
 
             var mParameters = {
-                "$select": "Batch,Plant,StorageLocation,Material,ProductDescription,QTY,MaterialBaseUnit"
+                "$select": "Batch,Plant,StorageLocation,Material,ProductDescription,SDDocument,SDDocumentItem,QTY,MaterialBaseUnit"
             };
 
             // Entity exposed in ZSD_311E_HD
@@ -678,8 +361,8 @@ sap.ui.define([
                     description: oFoundBatch.ProductDescription,
                     fromSloc:    sFromSloc,
                     toSloc:      sToSloc,
-                    salesOrder:  sSalesOrder,
-                    salesOrderItem: sSalesOrderItem,
+                    salesOrder:  oFoundBatch.SDDocument,
+                    salesOrderItem: oFoundBatch.SDDocumentItem,
                     plant:       oFoundBatch.Plant,
                     qty:         oFoundBatch.QTY,
                     uom:         oFoundBatch.MaterialBaseUnit
@@ -723,76 +406,6 @@ sap.ui.define([
             oInput.setValue("");
             retainFocus();
         },
-
-        // ==========================================
-        // SCAN VALIDATION & APPEND LOGIC
-        // ==========================================
-        // onAddBatch: function (oEvent) {
-        //     var oView = this.getView();
-        //     var oInput = oView.byId("batchInput");
-            
-        //     var sScannedBatch = oInput.getValue().trim(); 
-        //     var oLocalModel = oView.getModel("local");
-
-        //     var retainFocus = function() {
-        //         setTimeout(function() {
-        //             oInput.focus();
-        //         }, 100);
-        //     };
-
-        //     if (!sScannedBatch) {
-        //         sap.m.MessageToast.show("Please enter or scan a batch.");
-        //         return;
-        //     }
-
-        //     var aAllBatches = oLocalModel.getProperty("/allBatches") || [];
-        //     var aScanned = oLocalModel.getProperty("/scannedBatches") || [];
-        //      var sFromSloc = oLocalModel.getProperty("/selection/fromSloc");
-        //      var sToSloc = oLocalModel.getProperty("/selection/toSloc");
-        //      var sSalesOrder = oLocalModel.getProperty("/selection/salesOrder");
-        //      var sSalesOrderItem = oLocalModel.getProperty("/selection/salesOrderItem");
-
-        //     var oFoundBatch = aAllBatches.find(function(b) {
-        //         return b.Batch === sScannedBatch;
-        //     });
-
-        //     if (!oFoundBatch) {
-        //         sap.m.MessageBox.error("Batch " + sScannedBatch + " not found or has 0 quantity.");
-        //         oInput.setValue(""); 
-        //         return;
-        //     }
-
-        //     var bAlreadyScanned = aScanned.some(function(b) {
-        //         return b.batch === sScannedBatch;
-        //     });
-
-        //     if (bAlreadyScanned) {
-        //         sap.m.MessageToast.show("Batch " + sScannedBatch + " is already added.");
-        //         oInput.setValue("");
-        //         return;
-        //     }
-
-        //     aScanned.push({
-        //         batch:         oFoundBatch.Batch,
-        //         // batchTransfer: "", // Defaults empty for manual user entry
-        //         material:      oFoundBatch.Material,
-        //         description:   oFoundBatch.ProductDescription,
-        //         fromSloc:      sFromSloc,
-        //         toSloc:        sToSloc,
-        //         salesOrder:   sSalesOrder,
-        //         salesOrderItem: sSalesOrderItem,
-        //         plant:         oFoundBatch.Plant,
-        //         qty:           oFoundBatch.QTY,
-        //         uom:           oFoundBatch.MaterialBaseUnit
-        //     });
-
-        //     oLocalModel.setProperty("/scannedBatches", aScanned);
-        //     oInput.setValue("");
-
-        //     this._calculateTotalYield();
-
-        //     retainFocus();
-        // },
 
         // ==========================================
         // DELETE SELECTED BATCHES
@@ -868,9 +481,7 @@ sap.ui.define([
             var oSelection = oLocalModel.getProperty("/selection");
             var aScannedBatches = oLocalModel.getProperty("/scannedBatches") || [];
 
-            if (!oSelection.plant || !oSelection.salesOrder || !oSelection.salesOrderItem || 
-                !oSelection.fromSloc || !oSelection.toSloc || !oSelection.postingDate) {
-                
+            if (!oSelection.plant || !oSelection.fromSloc || !oSelection.toSloc || !oSelection.postingDate) {
                 MessageBox.error("Please fill in all mandatory details before submitting.");
                 return;
             }
@@ -882,8 +493,8 @@ sap.ui.define([
 
             var oDateFormat = DateFormat.getDateInstance({ pattern: "yyyy-MM-dd" });
             var sFormattedDate = oDateFormat.format(oSelection.postingDate);
-            var sSalesOrder = oSelection.salesOrder.padStart(10, '0');
-            var sSalesOrderItem = oSelection.salesOrderItem.padStart(6, '0');
+            // var sSalesOrder = oSelection.salesOrder.padStart(10, '0');
+            // var sSalesOrderItem = oSelection.salesOrderItem.padStart(6, '0');
             
             // Format To fields
             // var sToSalesOrder = oSelection.toSalesOrder ? oSelection.toSalesOrder.padStart(10, '0') : "";
@@ -891,20 +502,25 @@ sap.ui.define([
 
             // Mapping exact requested payload shape
             var aItemsPayload = aScannedBatches.map(function(oBatch) {
+
+                var sSalesOrder = oBatch.salesOrder.padStart(10, '0');
+                var sSalesOrderItem = oBatch.salesOrderItem.padStart(6, '0');
                 return {
                     "Material": oBatch.material,
                     "Qty": String(oBatch.qty), 
                     "Unit": oBatch.uom,
-                    "Batch": oBatch.batch
+                    "Batch": oBatch.batch,
+                    "FromSalesOrder" : sSalesOrder,
+                    "FromSalesOrderItem" : sSalesOrderItem,
                     // "ToBatch": oBatch.batchTransfer || ""
                 };
             });
 
             var oPayload = {
-                "Salesorder": sSalesOrder,          
-                "Salesorderitem": sSalesOrderItem,
-                "Tosalesorder": sSalesOrder,
-                "Tosalesorderitem": sSalesOrderItem,
+                // "Salesorder": sSalesOrder,          
+                // "Salesorderitem": sSalesOrderItem,
+                // "Tosalesorder": sSalesOrder,
+                // "Tosalesorderitem": sSalesOrderItem,
                 "Plant": oSelection.plant,
                 "PostingDate": sFormattedDate,
                 "StorlocFrom": oSelection.fromSloc,
