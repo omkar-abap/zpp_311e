@@ -5,7 +5,7 @@
         confirm=".onSalesOrderVHConfirm" 
         contentWidth="600px"         
         contentHeight="400px"
-        search=".onSalesOrderVHSearch"
+        search=".onSalesOrderVHSearch" 
         rememberSelections="true"
         >
         

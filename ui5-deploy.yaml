@@ -21,7 +21,7 @@ builder:
         app:
           name: ZPP_311E
           package: ZPP_311E
-          transport: REPLACE_WITH_TRANSPORT
+          transport: EGFK901914
         exclude:
           - /test/
           - /localService/

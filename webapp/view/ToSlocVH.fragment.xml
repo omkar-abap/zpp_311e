@@ -2,7 +2,7 @@
     <TableSelectDialog id="toSlocTableSelectDialog"
         title="Select To Storage Location"
         items="{/ZI_STORAGELOCATION_VH}"
-        confirm=".onToSlocVHConfirm" 
+        confirm=".onToSlocVHConfirm"  
         contentWidth="600px"         
         contentHeight="400px"
         search=".onToSlocVHSearch"

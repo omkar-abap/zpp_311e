@@ -3,7 +3,7 @@
         title="Select Item"
         items="{/ZI_SALESITEM_VH}"
         confirm=".onToItemVHConfirm"
-        contentWidth="600px"         
+        contentWidth="600px"          
         contentHeight="400px"
         search=".onToItemVHSearch"
         rememberSelections="true"

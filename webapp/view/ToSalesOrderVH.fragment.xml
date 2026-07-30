@@ -4,7 +4,7 @@
         items="{/ZI_PLANTSALES_VH}"
         confirm=".onToSalesOrderVHConfirm" 
         contentWidth="600px"         
-        contentHeight="400px"
+        contentHeight="400px" 
         search=".onToSalesOrderVHSearch"
         rememberSelections="true"
         >
